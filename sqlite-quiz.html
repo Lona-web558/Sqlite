@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>quiz.sql — SQLite Fundamentals Quiz</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:        #1b2430;
+    --panel:     #232e3d;
+    --panel-2:   #1f2937;
+    --line:      #35414f;
+    --ink:       #eef2f0;
+    --ink-dim:   #9aa8b5;
+    --amber:     #e8975c;
+    --amber-dim: #a86a3e;
+    --teal:      #5fb8b3;
+    --red:       #e08b8b;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    background:
+      radial-gradient(circle at 10% 0%, rgba(95,184,179,0.06), transparent 45%),
+      radial-gradient(circle at 90% 100%, rgba(232,151,92,0.06), transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+  }
+
+  .mono{font-family:var(--mono);}
+
+  /* ---------- title bar ---------- */
+  .titlebar{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:10px 10px 0 0;
+    padding:.6rem 1rem;
+    display:flex;
+    align-items:center;
+    gap:.5rem;
+  }
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  .dot.red{background:#e08b8b;}
+  .dot.amber{background:#e8975c;}
+  .dot.green{background:#8fc4a3;}
+  .titlebar .fname{
+    margin-left:.75rem;
+    font-family:var(--mono);
+    font-size:.85rem;
+    color:var(--ink-dim);
+  }
+
+  .app-shell{
+    max-width:760px;
+    margin:4vh auto;
+    padding:0 1rem;
+  }
+
+  .console-frame{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-top:none;
+    border-radius:0 0 10px 10px;
+    padding:2rem;
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+  }
+
+  /* ---------- code block on start screen ---------- */
+  .code-block{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-left:3px solid var(--teal);
+    border-radius:6px;
+    padding:1.1rem 1.3rem;
+    font-family:var(--mono);
+    font-size:.82rem;
+    line-height:1.65;
+    color:#c9d4de;
+    overflow-x:auto;
+    white-space:pre;
+  }
+  .code-block .kw{color:var(--amber);}
+  .code-block .str{color:#a8c98a;}
+  .code-block .cm{color:#6b7887;font-style:italic;}
+  .code-block .fn{color:var(--teal);}
+
+  .eyebrow{
+    font-family:var(--mono);
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    font-size:.72rem;
+    color:var(--teal);
+  }
+
+  h1.quiz-title{
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:1.9rem;
+    margin:.3rem 0 1rem;
+    color:var(--ink);
+  }
+  h1.quiz-title .prompt{color:var(--amber);}
+
+  .lead-text{color:var(--ink-dim);font-size:.98rem;line-height:1.6;}
+
+  .btn-run{
+    font-family:var(--mono);
+    background:var(--amber);
+    border:none;
+    color:#1b2430;
+    font-weight:600;
+    padding:.65rem 1.4rem;
+    border-radius:6px;
+    letter-spacing:.02em;
+  }
+  .btn-run:hover{background:#f0a870;color:#1b2430;}
+  .btn-run::before{content:"$ ";opacity:.6;}
+
+  .btn-ghost{
+    font-family:var(--mono);
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-dim);
+    padding:.6rem 1.2rem;
+    border-radius:6px;
+  }
+  .btn-ghost:hover{border-color:var(--teal);color:var(--teal);}
+
+  /* ---------- progress ---------- */
+  .route-progress{
+    display:flex;
+    align-items:center;
+    gap:.4rem;
+    margin-bottom:1.6rem;
+    font-family:var(--mono);
+    font-size:.78rem;
+    color:var(--ink-dim);
+  }
+  .progress-track{
+    flex:1;
+    height:6px;
+    background:var(--panel-2);
+    border-radius:4px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg,var(--teal),var(--amber));
+    transition:width .35s ease;
+  }
+
+  /* ---------- question ---------- */
+  .req-line{
+    font-family:var(--mono);
+    font-size:.78rem;
+    color:var(--teal);
+    margin-bottom:.4rem;
+  }
+  .req-line .method{color:var(--amber);font-weight:600;}
+  .req-line .method.patch{color:var(--teal);}
+
+  .question-code{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-left:3px solid var(--amber);
+    border-radius:6px;
+    padding:.9rem 1.1rem;
+    font-family:var(--mono);
+    font-size:.85rem;
+    color:#c9d4de;
+    overflow-x:auto;
+    white-space:pre;
+    margin-bottom:1rem;
+  }
+  .question-code .blank{
+    color:var(--amber);
+    border-bottom:2px dashed var(--amber);
+    padding:0 .15rem;
+  }
+  .answer-btn.code-opt span:last-child{
+    font-family:var(--mono);
+    font-size:.85rem;
+  }
+
+  .question-text{
+    font-size:1.15rem;
+    font-weight:600;
+    margin-bottom:1.3rem;
+    line-height:1.5;
+  }
+
+  .answer-btn{
+    display:flex;
+    align-items:center;
+    gap:.7rem;
+    width:100%;
+    text-align:left;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:.75rem 1rem;
+    border-radius:8px;
+    margin-bottom:.65rem;
+    font-family:var(--sans);
+    font-size:.95rem;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .answer-btn:hover{border-color:var(--teal);}
+  .answer-btn .tag{
+    font-family:var(--mono);
+    font-size:.72rem;
+    color:var(--ink-dim);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:.05rem .4rem;
+    flex-shrink:0;
+  }
+  .answer-btn.selected{
+    border-color:var(--amber);
+    background:rgba(232,151,92,0.1);
+  }
+  .answer-btn.selected .tag{border-color:var(--amber);color:var(--amber);}
+
+  .answer-btn.correct{
+    border-color:#8fc4a3;
+    background:rgba(143,196,163,0.12);
+  }
+  .answer-btn.correct .tag{border-color:#8fc4a3;color:#8fc4a3;}
+  .answer-btn.wrong{
+    border-color:var(--red);
+    background:rgba(224,139,139,0.12);
+  }
+  .answer-btn.wrong .tag{border-color:var(--red);color:var(--red);}
+  .answer-btn:disabled{opacity:1;cursor:default;}
+
+  .nav-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:1.5rem;
+  }
+
+  /* ---------- console log ---------- */
+  .server-log{
+    margin-top:1.6rem;
+    background:#141b24;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:.9rem 1rem;
+    font-family:var(--mono);
+    font-size:.72rem;
+    color:#7f8ea0;
+    max-height:120px;
+    overflow-y:auto;
+  }
+  .server-log .log-line{margin-bottom:.15rem;}
+  .server-log .ok{color:#8fc4a3;}
+  .server-log .err{color:var(--red);}
+  .server-log::-webkit-scrollbar{width:6px;}
+  .server-log::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+
+  /* ---------- results ---------- */
+  .status-badge{
+    font-family:var(--mono);
+    font-size:3rem;
+    font-weight:700;
+    letter-spacing:-.02em;
+  }
+  .status-200{color:#8fc4a3;}
+  .status-206{color:var(--teal);}
+  .status-400{color:var(--amber);}
+  .status-500{color:var(--red);}
+
+  .score-line{
+    font-family:var(--mono);
+    color:var(--ink-dim);
+    font-size:.95rem;
+  }
+
+  .breakdown{
+    margin-top:1.5rem;
+    border-top:1px solid var(--line);
+    padding-top:1rem;
+  }
+  .breakdown-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:var(--mono);
+    font-size:.78rem;
+    padding:.35rem 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .breakdown-row .res-ok{color:#8fc4a3;}
+  .breakdown-row .res-bad{color:var(--red);}
+
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  @media (max-width:576px){
+    .console-frame{padding:1.25rem;}
+    .status-badge{font-size:2.2rem;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <div class="titlebar">
+    <span class="dot red"></span>
+    <span class="dot amber"></span>
+    <span class="dot green"></span>
+    <span class="fname">quiz.sql — sqlite3</span>
+  </div>
+
+  <div class="console-frame">
+
+    <!-- ============ START SCREEN ============ -->
+    <section id="screen-start" class="screen active">
+      <div class="eyebrow">GET /quiz/start</div>
+      <h1 class="quiz-title"><span class="prompt">&gt;</span> SQLite Fundamentals</h1>
+      <p class="lead-text">
+        Thirty questions, all built from the exact SQL script below: ten on
+        how the table and statements work, twenty where you complete the
+        missing code yourself. Read it once, then hit run — each question
+        arrives like an incoming query, and every answer gets logged to the
+        console at the bottom of the screen.
+      </p>
+
+      <div class="code-block" id="code-sample"></div>
+
+      <div class="d-flex justify-content-between align-items-center mt-4">
+        <span class="mono" style="font-size:.78rem;color:var(--ink-dim);">30 questions · scored on submit</span>
+        <button class="btn-run" onclick="startQuiz()">node quiz-server.js</button>
+      </div>
+    </section>
+
+    <!-- ============ QUIZ SCREEN ============ -->
+    <section id="screen-quiz" class="screen">
+      <div class="route-progress">
+        <span id="progress-label">Q1/10</span>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:10%"></div></div>
+        <span id="score-label">score: 0</span>
+      </div>
+
+      <div class="req-line"><span class="method">GET</span> <span id="req-path">/question/1</span></div>
+      <div class="question-text" id="question-text"></div>
+
+      <div id="answers"></div>
+
+      <div class="nav-row">
+        <button class="btn-ghost" id="btn-back" onclick="goBack()">&larr; back</button>
+        <button class="btn-run" id="btn-next" onclick="goNext()" disabled>next &rarr;</button>
+      </div>
+
+      <div class="server-log" id="server-log"></div>
+    </section>
+
+    <!-- ============ RESULTS SCREEN ============ -->
+    <section id="screen-results" class="screen">
+      <div class="eyebrow">GET /quiz/results</div>
+      <div class="d-flex align-items-baseline gap-3 mt-2">
+        <div class="status-badge" id="result-status">200</div>
+        <div>
+          <div class="mono" style="font-weight:600;font-size:1.1rem;" id="result-title">OK</div>
+          <div class="score-line" id="result-summary">7 / 10 correct</div>
+        </div>
+      </div>
+      <p class="lead-text mt-3" id="result-message"></p>
+
+      <div class="breakdown" id="breakdown"></div>
+
+      <div class="d-flex justify-content-between mt-4">
+        <button class="btn-ghost" onclick="restartQuiz()">&larr; restart</button>
+        <span class="mono" style="font-size:.78rem;color:var(--ink-dim);align-self:center;">connection closed</span>
+      </div>
+    </section>
+
+  </div>
+  
+  <footer style="text-align: center; padding: 20px; margin-top: 40px; font-size: 0.85rem; color: #888; border-top: 1px solid #e0e0e0;">
+  <p>© 2026. Created by Lona Smith in the Republic of South Africa · <a href="mailto:lonasmithhq@gmail.com" style="color: #888; text-decoration: none;">lonasmithhq@gmail.com</a></p>
+</footer>
+  
+</div>
+
+<script>
+/* ---------------- source snippet (displayed, syntax-tinted) ---------------- */
+document.getElementById('code-sample').innerHTML =
+'<span class="cm">/*create table students10*/</span>\n\n' +
+'<span class="cm">/*CREATE TABLE students10 (\nid Integer,\nname Text,\ncourse Text\n);*/</span>\n\n' +
+'<span class="kw">INSERT INTO</span> students10 (id,name,course) <span class="kw">VALUES</span> (1, <span class="str">\'LONA\'</span>, <span class="str">\'MEDICINE\'</span>);\n' +
+'<span class="kw">INSERT INTO</span> students10 (id,name,course) <span class="kw">VALUES</span> (2, <span class="str">\'LONA\'</span>, <span class="str">\'ACCOUNTING\'</span>);\n' +
+'<span class="kw">INSERT INTO</span> students10 (id,name,course) <span class="kw">VALUES</span> (3, <span class="str">\'LONA\'</span>, <span class="str">\'FINANCE\'</span>);\n\n' +
+'<span class="cm">/*UPDATE students10 SET course = \'Business\'\nwhere id = 1;*/</span>\n\n' +
+'<span class="cm">/*DELETE FROM students10 where id = 1;*/</span>\n\n\n' +
+'<span class="kw">SELECT</span> <span class="fn">*</span> <span class="kw">FROM</span> students10;';
+
+/* ---------------- question bank ---------------- */
+const questions = [
+  {
+    q: "Which SQL statement is used (in the commented-out block) to create a new table?",
+    options: ["MAKE TABLE", "NEW TABLE", "CREATE TABLE", "BUILD TABLE"],
+    correct: 2
+  },
+  {
+    q: "What data type is used for the id column?",
+    options: ["Text", "Integer", "Number", "Serial"],
+    correct: 1
+  },
+  {
+    q: "What data type is used for the name and course columns?",
+    options: ["Text", "Varchar", "String", "Char"],
+    correct: 0
+  },
+  {
+    q: "Which keyword adds new rows into a table?",
+    options: ["ADD INTO", "INSERT INTO", "APPEND TO", "PUT INTO"],
+    correct: 1
+  },
+  {
+    q: "How many rows does this script insert into students10?",
+    options: ["1", "2", "3", "4"],
+    correct: 2
+  },
+  {
+    q: "What course is associated with id 3?",
+    options: ["MEDICINE", "ACCOUNTING", "FINANCE", "Business"],
+    correct: 2
+  },
+  {
+    q: "Which statement (shown commented out) would change existing data in a row?",
+    options: ["UPDATE", "ALTER", "CHANGE", "MODIFY"],
+    correct: 0
+  },
+  {
+    q: "Which clause targets specific rows in the UPDATE and DELETE statements?",
+    options: ["FILTER", "WHERE", "HAVING", "ON"],
+    correct: 1
+  },
+  {
+    q: "Which statement retrieves every row and column from a table?",
+    options: ["SELECT * FROM students10;", "GET ALL students10;", "FETCH * students10;", "SHOW students10;"],
+    correct: 0
+  },
+  {
+    q: "What syntax is used for multi-line comments in this SQL file?",
+    options: ["// ... //", "-- ... --", "/* ... */", "# ... #"],
+    correct: 2
+  },
+
+  /* ---------- code-completion questions ---------- */
+  {
+    type: "fill",
+    code: "CREATE <span class=\"blank\">____</span> students10 (\n  id Integer,\n  name Text,\n  course Text\n);",
+    q: "Complete the missing code:",
+    options: ["TABLE", "DATABASE", "SCHEMA", "COLUMN"],
+    correct: 0
+  },
+  {
+    type: "fill",
+    code: "CREATE TABLE <span class=\"blank\">____</span> (\n  id Integer,\n  name Text,\n  course Text\n);",
+    q: "Complete the missing code:",
+    options: ["student10", "students10", "Students10s", "student_10"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "CREATE TABLE students10 (\n  id <span class=\"blank\">____</span>,\n  name Text,\n  course Text\n);",
+    q: "Complete the missing code:",
+    options: ["Text", "Integer", "Serial", "Number"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "CREATE TABLE students10 (\n  id Integer,\n  name <span class=\"blank\">____</span>,\n  course Text\n);",
+    q: "Complete the missing code:",
+    options: ["Integer", "Varchar", "Text", "String"],
+    correct: 2
+  },
+  {
+    type: "fill",
+    code: "CREATE TABLE students10 (\n  id Integer,\n  name Text,\n  course <span class=\"blank\">____</span>\n);",
+    q: "Complete the missing code:",
+    options: ["Integer", "Text", "Number", "Bool"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "INSERT <span class=\"blank\">____</span> students10 (id,name,course)\nVALUES (1, 'LONA', 'MEDICINE');",
+    q: "Complete the missing code:",
+    options: ["TO", "IN", "INTO", "ON"],
+    correct: 2
+  },
+  {
+    type: "fill",
+    code: "INSERT INTO <span class=\"blank\">____</span> (id,name,course)\nVALUES (1, 'LONA', 'MEDICINE');",
+    q: "Complete the missing code:",
+    options: ["students10", "student", "Students10", "table10"],
+    correct: 0
+  },
+  {
+    type: "fill",
+    code: "INSERT INTO students10 (id,name,course)\n<span class=\"blank\">____</span> (1, 'LONA', 'MEDICINE');",
+    q: "Complete the missing code:",
+    options: ["SET", "VALUES", "DATA", "ROW"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "INSERT INTO students10 (id,name,course)\nVALUES (<span class=\"blank\">____</span>, 'LONA', 'MEDICINE');",
+    q: "Complete the missing code:",
+    options: ["'1'", "1", "id", "#1"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "INSERT INTO students10 (id,name,course)\nVALUES (2, '<span class=\"blank\">____</span>', 'ACCOUNTING');",
+    q: "Complete the missing code:",
+    options: ["Lona", "LONA", "lona", "Name"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "INSERT INTO students10 (id,name,course)\nVALUES (3, 'LONA', '<span class=\"blank\">____</span>');",
+    q: "Complete the missing code:",
+    options: ["MEDICINE", "ACCOUNTING", "FINANCE", "Business"],
+    correct: 2
+  },
+  {
+    type: "fill",
+    code: "UPDATE students10 <span class=\"blank\">____</span> course = 'Business'\nWHERE id = 1;",
+    q: "Complete the missing code:",
+    options: ["SET", "VALUES", "PUT", "WITH"],
+    correct: 0
+  },
+  {
+    type: "fill",
+    code: "UPDATE students10 SET course = <span class=\"blank\">____</span>\nWHERE id = 1;",
+    q: "Complete the missing code:",
+    options: ["Business", "'Business'", "\"Business\";", "(Business)"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "UPDATE students10 SET course = 'Business'\n<span class=\"blank\">____</span> id = 1;",
+    q: "Complete the missing code:",
+    options: ["IF", "WHEN", "WHERE", "ON"],
+    correct: 2
+  },
+  {
+    type: "fill",
+    code: "UPDATE <span class=\"blank\">____</span> SET course = 'Business'\nWHERE id = 1;",
+    q: "Complete the missing code:",
+    options: ["students10", "student", "table10", "students"],
+    correct: 0
+  },
+  {
+    type: "fill",
+    code: "DELETE <span class=\"blank\">____</span> students10 WHERE id = 1;",
+    q: "Complete the missing code:",
+    options: ["IN", "FROM", "ON", "AT"],
+    correct: 1
+  },
+  {
+    type: "fill",
+    code: "DELETE FROM students10 WHERE <span class=\"blank\">____</span> = 1;",
+    q: "Complete the missing code:",
+    options: ["name", "course", "id", "row"],
+    correct: 2
+  },
+  {
+    type: "fill",
+    code: "<span class=\"blank\">____</span> * FROM students10;",
+    q: "Complete the missing code:",
+    options: ["GET", "FETCH", "SELECT", "SHOW"],
+    correct: 2
+  },
+  {
+    type: "fill",
+    code: "SELECT * <span class=\"blank\">____</span> students10;",
+    q: "Complete the missing code:",
+    options: ["IN", "OF", "FROM", "ON"],
+    correct: 2
+  },
+  {
+    type: "fill",
+    code: "<span class=\"blank\">____</span>",
+    q: "Complete the missing statement (retrieves every row and column from students10):",
+    options: [
+      "SELECT * FROM students10;",
+      "SELECT id FROM students10;",
+      "SELECT * FROM student10;",
+      "SELECT ALL FROM students10;"
+    ],
+    correct: 0
+  }
+];
+
+let current = 0;
+let selections = new Array(questions.length).fill(null);
+let logLines = [];
+
+function startQuiz(){
+  switchScreen('screen-quiz');
+  current = 0;
+  renderQuestion();
+}
+
+function switchScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderQuestion(){
+  const item = questions[current];
+  document.getElementById('progress-label').textContent = `Q${current+1}/${questions.length}`;
+  document.getElementById('progress-fill').style.width = `${((current+1)/questions.length)*100}%`;
+
+  const methodEl = document.querySelector('#screen-quiz .req-line .method');
+  const pathEl = document.getElementById('req-path');
+  if(item.type === 'fill'){
+    methodEl.textContent = 'PATCH';
+    methodEl.classList.add('patch');
+    pathEl.textContent = `/complete-code/${current+1}`;
+  } else {
+    methodEl.textContent = 'GET';
+    methodEl.classList.remove('patch');
+    pathEl.textContent = `/question/${current+1}`;
+  }
+
+  const questionTextEl = document.getElementById('question-text');
+  if(item.code){
+    questionTextEl.innerHTML =
+      `<div class="question-code">${item.code}</div><div>${item.q}</div>`;
+  } else {
+    questionTextEl.textContent = item.q;
+  }
+  updateScoreLabel();
+
+  const answersEl = document.getElementById('answers');
+  answersEl.innerHTML = '';
+  const letters = ['A','B','C','D'];
+
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn' + (item.type === 'fill' ? ' code-opt' : '');
+    btn.innerHTML = `<span class="tag">${letters[idx]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(idx);
+
+    const chosen = selections[current];
+    if(chosen !== null){
+      btn.disabled = true;
+      if(idx === item.correct) btn.classList.add('correct');
+      else if(idx === chosen && chosen !== item.correct) btn.classList.add('wrong');
+    }
+    answersEl.appendChild(btn);
+  });
+
+  document.getElementById('btn-back').style.visibility = current === 0 ? 'hidden' : 'visible';
+  document.getElementById('btn-next').disabled = selections[current] === null;
+  document.getElementById('btn-next').textContent = current === questions.length - 1 ? 'submit →' : 'next →';
+
+  renderLog();
+}
+
+function selectAnswer(idx){
+  if(selections[current] !== null) return; // lock after first pick
+  selections[current] = idx;
+
+  const item = questions[current];
+  const isCorrect = idx === item.correct;
+  logLines.push({
+    method: item.type === 'fill' ? 'PATCH' : 'GET',
+    path: item.type === 'fill' ? `/complete-code/${current+1}` : `/question/${current+1}`,
+    ok: isCorrect
+  });
+
+  renderQuestion();
+}
+
+function updateScoreLabel(){
+  const score = selections.filter((sel, i) => sel === questions[i].correct).length;
+  document.getElementById('score-label').textContent = `score: ${score}`;
+}
+
+function renderLog(){
+  const log = document.getElementById('server-log');
+  log.innerHTML = logLines.map(l =>
+    `<div class="log-line">${l.method} ${l.path} → <span class="${l.ok ? 'ok' : 'err'}">${l.ok ? '200 OK' : '400 Bad Request'}</span></div>`
+  ).join('') || '<div class="log-line">awaiting first request…</div>';
+  log.scrollTop = log.scrollHeight;
+}
+
+function goNext(){
+  if(selections[current] === null) return;
+  if(current === questions.length - 1){
+    showResults();
+  } else {
+    current++;
+    renderQuestion();
+  }
+}
+
+function goBack(){
+  if(current === 0) return;
+  current--;
+  renderQuestion();
+}
+
+function showResults(){
+  const score = selections.filter((sel, i) => sel === questions[i].correct).length;
+  const total = questions.length;
+
+  const badge = document.getElementById('result-status');
+  const title = document.getElementById('result-title');
+  const msg = document.getElementById('result-message');
+  badge.className = 'status-badge';
+
+  if(score === total){
+    badge.textContent = '200'; badge.classList.add('status-200');
+    title.textContent = 'OK';
+    msg.textContent = 'Full marks — every response resolved correctly. You could read this server\'s code cold.';
+  } else if(score >= total * 0.7){
+    badge.textContent = '206'; badge.classList.add('status-206');
+    title.textContent = 'Partial Content';
+    msg.textContent = 'Solid run. A couple of requests came back mismatched — worth a re-read of the snippet.';
+  } else if(score >= total * 0.4){
+    badge.textContent = '400'; badge.classList.add('status-400');
+    title.textContent = 'Bad Request';
+    msg.textContent = 'Mixed results. Re-trace the flow from require() down to listen() and try again.';
+  } else {
+    badge.textContent = '500'; badge.classList.add('status-500');
+    title.textContent = 'Internal Error';
+    msg.textContent = 'Something didn\'t connect yet. Go back through the code block line by line, then re-run.';
+  }
+
+  document.getElementById('result-summary').textContent = `${score} / ${total} correct`;
+
+  const breakdown = document.getElementById('breakdown');
+  breakdown.innerHTML = questions.map((item, i) => {
+    const ok = selections[i] === item.correct;
+    return `<div class="breakdown-row">
+      <span>${i+1}. ${item.q}</span>
+      <span class="${ok ? 'res-ok' : 'res-bad'}">${ok ? '200' : '400'}</span>
+    </div>`;
+  }).join('');
+
+  switchScreen('screen-results');
+}
+
+function restartQuiz(){
+  current = 0;
+  selections = new Array(questions.length).fill(null);
+  logLines = [];
+  switchScreen('screen-start');
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
